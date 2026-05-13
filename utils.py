@@ -1,4 +1,5 @@
 import numpy as np
+from itertools import permutations
 
 def detLaplace(A : np.ndarray):
     if(len(A) == 1):
@@ -14,5 +15,61 @@ def detLaplace(A : np.ndarray):
             return det
 
 def inversa(A : np.ndarray):
+    A = np.array(A, dtype=float)
     if(detLaplace(A) != 0):
-        
+        tam = len(A)
+        Ainv = np.eye(tam)
+
+        for i in range (tam):
+            pivo = A[i][i]
+            j = i + 1
+            while(pivo == 0 and j < tam):
+
+                A[[i, j]] = A[[j, i]]
+                Ainv[[i, j]] = Ainv[[j, i]]
+                
+                pivo = A[i][i]
+                j = j + 1
+            if pivo == 0:
+                raise Exception("Nao é possivel encontrar uma inversa para essa matriz")
+                
+            for j in range (tam):
+                if j != i:
+                    m = A[j][i] / pivo
+                    A[j] = A[j] - m * A[i]
+                    Ainv[j] = Ainv[j] - m * Ainv[i]
+        for i in range(tam):
+            if A[i][i] != 1:
+                Ainv[i] = Ainv[i] / A[i][i]
+                A[i] = A[i] / A[i][i]
+        return Ainv
+    else:
+        raise Exception("Det(A) = 0, matriz nao tem inversa")
+
+def multMatrizes(A : np.ndarray, B : np.ndarray):
+    linesA = len(A)
+    columnsB = len(B[0])
+    columnsA = len(A[0])
+    resultado = np.zeros((linesA, columnsB))
+    
+    for i in range (linesA):
+        for j in range (columnsB):
+            for k in range (columnsA):
+                resultado[i][j] += A[i][k] * B[k][j]
+    return resultado
+
+def tratarZerosNegativos(A: np.ndarray):
+    m, n = A.shape
+    for i in range(n):
+        for j in range(m):
+            if A[i][j] <= 1e-8 and A[i][j] >= -1e-8:
+                A[i][j] = 0
+    return A
+
+#a = [[1,2,3],[3,1,-1]]
+#b = [[2,2],[1,1],[2,5]]
+
+#print(multMatrizes(a, b))
+#print(detLaplace(matriz))
+#print(inversa(matriz))
+                
