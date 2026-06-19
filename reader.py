@@ -76,9 +76,13 @@ def reader(nome_arquivo="entrada.txt"):
 
         # pega o valor apos o sinal
         direita = r.split(sinal)[1]
-        if ">" in sinal:
+        if float(direita) < 0:
             A.append(-parse_termos(esquerda, n))
             b.append(-float(direita))
+            if ">" in sinal:
+                sinal = sinal.replace(">", "<")
+            elif "<" in sinal:
+                sinal = sinal.replace("<", ">")
         else:
             A.append(parse_termos(esquerda, n))
             b.append(float(direita))
@@ -89,23 +93,22 @@ def reader(nome_arquivo="entrada.txt"):
 
     return c, A, b, sinais
 
-def formatarEntrada():
-
-    c, A, b, sinais = reader()
+def adicionarVariaveisFolga(c: np.ndarray, A: np.ndarray, b: np.ndarray, sinais):
 
     m, n = A.shape
-
+    indicesFolga = []
     colunasFolga = []
 
     for i in range(m):
-
+        indicesFolga.append(n+i)
         colunaFolga = np.zeros(m)
 
         if '<' in sinais[i]:
             colunaFolga[i] = 1.0
-
         elif '>' in sinais[i]:
             colunaFolga[i] = -1.0
+        else:
+            continue
 
         colunasFolga.append(colunaFolga)
 
@@ -118,8 +121,49 @@ def formatarEntrada():
     # custo das folgas = 0
     c = np.concatenate((c, np.zeros(len(F[0]))))
 
-    return c, A, b
+    print("c apos adicionar folgas:\n", c)
+    print("A apos adicionar folgas:\n", A)
+    print("indicesFolga: ", indicesFolga)
+    return c, A, b, indicesFolga
 
+
+def adicionarVariaveisArtificiais(A: np.ndarray, b: np.ndarray, sinais, qtdMaiorIgual, indicesFolga):
+    
+    m, n = A.shape
+    indicesBasica = indicesFolga
+    colunasArtificial = []
+    indicesArtificiais = []
+
+    # caso b da fase 1
+    if(qtdMaiorIgual == 1):
+        colunaArtificial = np.zeros(m)
+
+        for i in range(m):
+            if sinais[i] == ">" or sinais[i] == ">=" or sinais[i] == "=":
+                colunaArtificial[i] = 1.0
+                indicesArtificiais.append(n)
+                # trocando o indice da particao basica que possui -1 pela coluna da variavel artificial
+                for j in range(n):
+                    if(A[i][j] == -1.0):
+                        indicesBasica[indicesBasica.index(j)] = n
+                colunasArtificial.append(colunaArtificial)
+    # caso a da fase 1
+    else:
+        for i in range(m):
+            colunaArtificial = np.zeros(m)
+            colunaArtificial[i] = 1.0
+            indicesArtificiais.append(n+i)
+            colunasArtificial.append(colunaArtificial)
+            indicesBasica[i] = n+i
+
+    # transforma lista em matriz
+    F = np.array(colunasArtificial).T
+    
+    # adiciona colunas de variaveis artificiais
+    A = np.column_stack((A, F))
+
+    print("A apos adicionar artificiais:\n", A)
+    return A, b, indicesBasica, indicesArtificiais
     
 '''c, A, b = formatarEntrada()
 print(A)
